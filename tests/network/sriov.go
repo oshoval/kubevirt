@@ -619,11 +619,18 @@ func readSRIOVResourceName() string {
 
 func pciAddressExistsInGuest(vmi *v1.VirtualMachineInstance, pciAddress string) error {
 	command := fmt.Sprintf("grep -q %s /sys/class/net/*/device/uevent\n", pciAddress)
+	if flags.EmulatedSRIOV {
+		// A virtio VF's netdev is a child of the PCI device.
+		command = fmt.Sprintf("readlink -f /sys/class/net/*/device | grep -Fq /%s\n", pciAddress)
+	}
 	return console.RunCommand(vmi, command, 15*time.Second)
 }
 
 func pciAddressExistsInGuestInterface(vmi *v1.VirtualMachineInstance, pciAddress, interfaceName string) error {
 	command := fmt.Sprintf("grep -q PCI_SLOT_NAME=%s /sys/class/net/%s/device/uevent\n", pciAddress, interfaceName)
+	if flags.EmulatedSRIOV {
+		command = fmt.Sprintf("readlink -f /sys/class/net/%s/device | grep -Fq /%s\n", interfaceName, pciAddress)
+	}
 	return console.RunCommand(vmi, command, 15*time.Second)
 }
 
